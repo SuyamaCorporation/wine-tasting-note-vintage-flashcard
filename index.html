@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ワイン テイスティングノート ヴィンテージ学習カード</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .card-container { perspective: 1200px; }
+  .card-inner { transition: transform 0.6s cubic-bezier(0.4,0,0.2,1); transform-style: preserve-3d; position: relative; }
+  .card-inner.flipped { transform: rotateY(180deg); }
+  .card-front, .card-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .card-back { transform: rotateY(180deg); }
+  .wine-red { background: linear-gradient(135deg, #7f1d1d, #991b1b); }
+  .wine-white { background: linear-gradient(135deg, #713f12, #92400e); }
+  .wine-rose { background: linear-gradient(135deg, #881337, #be185d); }
+  .wine-sparkling { background: linear-gradient(135deg, #1e3a5f, #1e40af); }
+</style>
+</head>
+<body class="bg-gray-900 min-h-screen text-white">
+<div class="max-w-2xl mx-auto px-4 py-8">
+  <div class="text-center mb-6">
+    <div class="text-4xl mb-2">🍷</div>
+    <h1 class="text-2xl font-bold mb-1">ワイン テイスティング学習カード</h1>
+    <p class="text-gray-400 text-sm">産地・品種・ヴィンテージ・味わいをフラッシュカードで習得</p>
+  </div>
+
+  <!-- Progress -->
+  <div class="bg-gray-800 rounded-xl p-4 mb-6 flex flex-wrap gap-4 items-center justify-between">
+    <div class="flex gap-4 text-sm">
+      <span>カード: <span id="cardNum" class="text-yellow-400 font-bold">1/20</span></span>
+      <span>正解率: <span id="accuracy" class="text-green-400 font-bold">—</span></span>
+      <span>連続正解: <span id="streak" class="text-cyan-400 font-bold">0</span></span>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="shuffleCards()" class="bg-gray-700 hover:bg-gray-600 text-white text-xs px-3 py-1.5 rounded focus:outline-none focus:ring-2 focus:ring-gray-400" aria-label="カードをシャッフル">シャッフル</button>
+      <select id="filterType" onchange="filterCards()" class="bg-gray-700 text-white text-xs px-2 py-1.5 rounded focus:outline-none focus:ring-2 focus:ring-gray-400" aria-label="ワインタイプでフィルター">
+        <option value="all">全種類</option>
+        <option value="red">赤ワイン</option>
+        <option value="white">白ワイン</option>
+        <option value="rose">ロゼ</option>
+        <option value="sparkling">スパークリング</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="bg-gray-700 rounded-full h-2 mb-6">
+    <div id="progressBar" class="bg-yellow-400 h-2 rounded-full transition-all" style="width:5%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5"></div>
+  </div>
+
+  <!-- Flashcard -->
+  <div class="card-container mb-6" style="height:320px">
+    <div id="cardInner" class="card-inner w-full h-full absolute cursor-pointer" onclick="flipCard()" role="button" aria-label="カードをクリックして答えを確認" tabindex="0">
+      <!-- Front -->
+      <div id="cardFront" class="card-front absolute inset-0 rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+          <div id="wineTypeBadge" class="inline-block text-xs font-bold px-3 py-1 rounded-full mb-3 text-white"></div>
+          <h2 id="wineName" class="text-2xl font-bold mb-2"></h2>
+          <p id="wineRegion" class="text-sm opacity-80 mb-1"></p>
+          <p id="wineGrape" class="text-sm opacity-70"></p>
+        </div>
+        <div class="text-center">
+          <p class="text-sm opacity-60 mb-1">このワインの特徴は？</p>
+          <p class="text-xs opacity-40">タップ/クリックで答えを確認</p>
+        </div>
+      </div>
+      <!-- Back -->
+      <div id="cardBack" class="card-back absolute inset-0 bg-gray-800 border border-gray-600 rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+          <div id="backWineName" class="text-xl font-bold mb-4"></div>
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p class="text-gray-400 text-xs mb-1">産地</p>
+              <p id="backRegion" class="font-medium"></p>
+            </div>
+            <div>
+              <p class="text-gray-400 text-xs mb-1">主要品種</p>
+              <p id="backGrape" class="font-medium"></p>
+            </div>
+            <div>
+              <p class="text-gray-400 text-xs mb-1">代表的なヴィンテージ</p>
+              <p id="backVintage" class="font-medium text-yellow-400"></p>
+            </div>
+            <div>
+              <p class="text-gray-400 text-xs mb-1">タイプ</p>
+              <p id="backType" class="font-medium"></p>
+            </div>
+          </div>
+          <div class="mt-4">
+            <p class="text-gray-400 text-xs mb-1">味わい・特徴</p>
+            <p id="backTaste" class="text-sm leading-relaxed"></p>
+          </div>
+          <div class="mt-3">
+            <p class="text-gray-400 text-xs mb-1">合わせる料理</p>
+            <p id="backFood" class="text-xs text-gray-300"></p>
+          </div>
+        </div>
+        <div class="flex gap-2 mt-4">
+          <p class="text-xs text-gray-500 mb-2 w-full text-center">覚えていましたか？</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Answer buttons (shown after flip) -->
+  <div id="answerBtns" class="hidden grid grid-cols-2 gap-3 mb-4">
+    <button onclick="markAnswer(true)"
+      class="bg-green-700 hover:bg-green-600 text-white font-bold py-3 rounded-xl focus:outline-none focus:ring-4 focus:ring-green-400"
+      aria-label="正解">✅ 知っていた！</button>
+    <button onclick="markAnswer(false)"
+      class="bg-red-800 hover:bg-red-700 text-white font-bold py-3 rounded-xl focus:outline-none focus:ring-4 focus:ring-red-400"
+      aria-label="不正解">❌ 知らなかった</button>
+  </div>
+
+  <!-- Navigation -->
+  <div class="flex gap-3 justify-center mb-6">
+    <button onclick="prevCard()" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-gray-400" aria-label="前のカード">← 前へ</button>
+    <button onclick="nextCard()" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-gray-400" aria-label="次のカード">次へ →</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="bg-gray-800 rounded-xl p-4 text-sm">
+    <h3 class="font-semibold mb-3 text-gray-300">📊 学習履歴（localStorageに保存）</h3>
+    <div id="statsGrid" class="grid grid-cols-3 gap-3 text-center">
+      <div><div id="statTotal" class="text-2xl font-bold text-white">0</div><div class="text-xs text-gray-400">総回答数</div></div>
+      <div><div id="statCorrect" class="text-2xl font-bold text-green-400">0</div><div class="text-xs text-gray-400">正解数</div></div>
+      <div><div id="statBest" class="text-2xl font-bold text-yellow-400">0</div><div class="text-xs text-gray-400">最大連続正解</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const wines = [
+  { name:'ボルドー シャトー・マルゴー', type:'red', typeLabel:'赤ワイン', region:'フランス ボルドー地方 マルゴー村', grape:'カベルネ・ソーヴィニヨン主体', vintage:'2015, 2016, 2019', taste:'エレガントで複雑。カシス・プラム・スミレの香り。タンニンは絹のように滑らかで長い余韻。「女王のワイン」と称される。', food:'ロース肉・ラム・鴨料理', color:'wine-red' },
+  { name:'ブルゴーニュ ロマネ・コンティ', type:'red', typeLabel:'赤ワイン', region:'フランス ブルゴーニュ ヴォーヌ・ロマネ村', grape:'ピノ・ノワール100%', vintage:'2015, 2005, 1999', taste:'世界最高峰の赤ワイン。バラ・野イチゴ・スパイスの複雑な香り。なめらかで奥深い構造。価格は世界最高水準。', food:'松茸料理・鴨のロースト', color:'wine-red' },
+  { name:'バローロ', type:'red', typeLabel:'赤ワイン', region:'イタリア ピエモンテ州', grape:'ネッビオーロ100%', vintage:'2016, 2013, 2010', taste:'「ワインの王」。強いタンニンと高い酸味。タール・スミレ・バラ・チェリーの香り。長期熟成（10年以上）で真価を発揮。', food:'トリュフ・ビステッカ（Tボーンステーキ）', color:'wine-red' },
+  { name:'リオハ グランリゼルバ', type:'red', typeLabel:'赤ワイン', region:'スペイン リオハ州', grape:'テンプラニーリョ主体', vintage:'2019, 2016, 2010', taste:'バニラ・革・チェリー・タバコの香り。オーク樽で最低2年熟成。柔らかく丸みのある酸味とタンニン。コストパフォーマンスが高い。', food:'イベリコ豚・子羊料理', color:'wine-red' },
+  { name:'シャトーヌフ・デュ・パプ', type:'red', typeLabel:'赤ワイン', region:'フランス ローヌ南部', grape:'グルナッシュ主体（最大13品種）', vintage:'2019, 2016, 2007', taste:'豊かな果実味（プラム・イチジク）とスパイス。アルコール度数が高め（14〜16%）。複雑さと豊かさが同居。', food:'ジビエ・シュークルート', color:'wine-red' },
+  { name:'ニュージーランド マールボロ ソーヴィニヨン・ブラン', type:'white', typeLabel:'白ワイン', region:'ニュージーランド マールボロ地方', grape:'ソーヴィニヨン・ブラン100%', vintage:'2022, 2023（若飲み推奨）', taste:'グレープフルーツ・パッションフルーツ・青草の爽烈な香り。キレのある酸味。若飲みがベスト。「NZの代名詞」。', food:'シーフード・山羊チーズ・サラダ', color:'wine-white' },
+  { name:'シャブリ グランクリュ', type:'white', typeLabel:'白ワイン', region:'フランス ブルゴーニュ シャブリ地区', grape:'シャルドネ100%', vintage:'2020, 2019, 2017', taste:'「鋼鉄の刃のような酸味」。石灰岩土壌由来のミネラル感。レモン・青りんご・火打石の香り。生牡蠣と最高の相性。', food:'生牡蠣・白身魚のムニエル', color:'wine-white' },
+  { name:'アルザス ゲヴュルツトラミネール', type:'white', typeLabel:'白ワイン', region:'フランス アルザス地方', grape:'ゲヴュルツトラミネール100%', vintage:'2020, 2021（遅摘みも有名）', taste:'ライチ・バラ・スパイス（ジンジャー・シナモン）の華やかな香り。甘みと残糖感。芳醇で個性的。', food:'フォアグラ・アジアン料理・スパイシー料理', color:'wine-white' },
+  { name:'モスカート・ダスティ', type:'sparkling', typeLabel:'スパークリング', region:'イタリア ピエモンテ州', grape:'モスカート・ビアンコ100%', vintage:'2023, 2022（毎年リリース）', taste:'低アルコール（5〜6%）。桃・アプリコット・オレンジの甘い香り。軽微な発泡感。食後酒として人気。', food:'フルーツタルト・パンナコッタ', color:'wine-sparkling' },
+  { name:'シャンパーニュ ドン・ペリニヨン', type:'sparkling', typeLabel:'スパークリング', region:'フランス シャンパーニュ地方', grape:'シャルドネ・ピノ・ノワール', vintage:'2013, 2012, 2010（ヴィンテージ年のみ製造）', taste:'細かく持続する泡。ブリオッシュ・白桃・トースト・シトラスの複雑な香り。クリーミーな口当たりと長い余韻。', food:'キャビア・ロブスター・白身魚', color:'wine-sparkling' },
+  { name:'プロセッコ スペリオーレ', type:'sparkling', typeLabel:'スパークリング', region:'イタリア ヴェネト州 コネリアーノ地区', grape:'グレラ85%以上', vintage:'NV（ノン・ヴィンテージ）', taste:'新鮮なリンゴ・洋梨・アカシアの花の香り。軽い泡とフレッシュな酸味。飲みやすく価格も手頃。「スプリッツ」の定番。', food:'生ハム・メロン・軽い前菜', color:'wine-sparkling' },
+  { name:'プロヴァンス ロゼ', type:'rose', typeLabel:'ロゼワイン', region:'フランス プロヴァンス地方', grape:'グルナッシュ・サンソー・ムールヴェードル', vintage:'2023, 2022（若飲みが基本）', taste:'淡いサーモンピンク色。イチゴ・白桃・プロヴァンスハーブの香り。ドライで優雅。「夏のワイン」の代表格。', food:'地中海料理・ニース風サラダ・グリル', color:'wine-rose' },
+  { name:'サンセール ロゼ', type:'rose', typeLabel:'ロゼワイン', region:'フランス ロワール地方 サンセール村', grape:'ピノ・ノワール100%', vintage:'2022, 2023（若飲み推奨）', taste:'サーモン色〜オレンジがかった色調。ラズベリー・クランベリー・スパイスの繊細な香り。エレガントでキレのある酸味。', food:'鮭のテリーヌ・ヤギチーズ', color:'wine-rose' },
+  { name:'ナパ・ヴァレー カベルネ・ソーヴィニヨン', type:'red', typeLabel:'赤ワイン', region:'アメリカ カリフォルニア州 ナパ・ヴァレー', grape:'カベルネ・ソーヴィニヨン主体', vintage:'2019, 2018, 2016', taste:'豊かな果実（ブラックチェリー・カシス）とオークのバニラ・チョコレートの香り。フルボディで濃厚。アルコール高め。', food:'リブアイステーキ・バーベキュー', color:'wine-red' },
+  { name:'ドイツ リースリング シュペートレーゼ', type:'white', typeLabel:'白ワイン', region:'ドイツ モーゼル地方', grape:'リースリング100%', vintage:'2021, 2019, 2015', taste:'甘さとキレのある酸味の絶妙バランス。ペトロール（石油）の香りが熟成の証。リンゴ・桃・蜂蜜の香り。低アルコール。', food:'豚の角煮・アジアン料理・ブルーチーズ', color:'wine-white' },
+  { name:'ポルトガル ポルト（ポートワイン）', type:'red', typeLabel:'赤ワイン（酒精強化）', region:'ポルトガル ドウロ渓谷', grape:'トゥリガ・ナシオナル等多品種', vintage:'2016, 2011, 2007（ヴィンテージ・ポート）', taste:'アルコール20%の酒精強化ワイン。プラム・チョコレート・スパイスの濃厚な甘さ。デザートワインの王者。長期熟成で複雑さ増大。', food:'ブルーチーズ・チョコレートデザート', color:'wine-red' },
+  { name:'マルベック メンドーサ', type:'red', typeLabel:'赤ワイン', region:'アルゼンチン メンドーサ州', grape:'マルベック主体', vintage:'2020, 2019, 2017', taste:'ブルーベリー・プラム・スミレの香り。フルボディで果実味豊か。タンニンは柔らかく親しみやすい。コスパが高い。', food:'アサード（南米式バーベキュー）・炭火焼肉', color:'wine-red' },
+  { name:'グリューナー・ヴェルトリーナー スマラクト', type:'white', typeLabel:'白ワイン', region:'オーストリア ヴァッハウ渓谷', grape:'グリューナー・ヴェルトリーナー100%', vintage:'2020, 2019, 2017', taste:'白コショウのスパイシーさが特徴。グレープフルーツ・白桃・ミネラルの香り。豊かな酒体（スマラクト=最高格）。食事との相性抜群。', food:'白身魚・エビ料理・カツレツ', color:'wine-white' },
+  { name:'クレマン・ダルザス ブリュット', type:'sparkling', typeLabel:'スパークリング', region:'フランス アルザス地方', grape:'オーキセロワ・ピノ・ブラン等', vintage:'NV（ノン・ヴィンテージ）', taste:'シャンパーニュ製法（瓶内二次発酵）で作るアルザスのスパークリング。リンゴ・梨・ブリオッシュの香り。泡立ち細かくクリーミー。', food:'フォアグラ・鴨料理・軽い魚料理', color:'wine-sparkling' },
+  { name:'南オーストラリア シラーズ', type:'red', typeLabel:'赤ワイン', region:'オーストラリア バロッサ・ヴァレー', grape:'シラーズ（シラー）100%', vintage:'2019, 2018, 2016', taste:'ブラックペッパー・ブラックベリー・チョコレートの濃厚な香り。フルボディで力強い。熱帯太陽の恵みを感じる豊かさ。', food:'羊肉・濃い目のBBQ・スパイシー料理', color:'wine-red' },
+];
+
+let deck = [...wines];
+let currentIdx = 0;
+let isFlipped = false;
+let stats = JSON.parse(localStorage.getItem('wine_flashcard_stats') || '{"total":0,"correct":0,"streak":0,"bestStreak":0}');
+let currentStreak = 0;
+
+function saveStats() {
+  localStorage.setItem('wine_flashcard_stats', JSON.stringify(stats));
+}
+
+function loadCard() {
+  const w = deck[currentIdx];
+  document.getElementById('cardNum').textContent = `${currentIdx + 1}/${deck.length}`;
+  document.getElementById('progressBar').style.width = ((currentIdx + 1) / deck.length * 100) + '%';
+  document.getElementById('progressBar').setAttribute('aria-valuenow', Math.round((currentIdx + 1) / deck.length * 100));
+
+  const front = document.getElementById('cardFront');
+  front.className = `card-front absolute inset-0 rounded-2xl p-6 flex flex-col justify-between ${w.color}`;
+  document.getElementById('wineTypeBadge').textContent = w.typeLabel;
+  document.getElementById('wineTypeBadge').className = 'inline-block text-xs font-bold px-3 py-1 rounded-full mb-3 text-white bg-black/30';
+  document.getElementById('wineName').textContent = w.name;
+  document.getElementById('wineRegion').textContent = '📍 ' + w.region;
+  document.getElementById('wineGrape').textContent = '🍇 ' + w.grape;
+
+  document.getElementById('backWineName').textContent = w.name;
+  document.getElementById('backRegion').textContent = w.region;
+  document.getElementById('backGrape').textContent = w.grape;
+  document.getElementById('backVintage').textContent = w.vintage;
+  document.getElementById('backType').textContent = w.typeLabel;
+  document.getElementById('backTaste').textContent = w.taste;
+  document.getElementById('backFood').textContent = '🍽 ' + w.food;
+
+  // Reset flip
+  isFlipped = false;
+  document.getElementById('cardInner').classList.remove('flipped');
+  document.getElementById('answerBtns').classList.add('hidden');
+  updateStatsDisplay();
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('cardInner').classList.toggle('flipped', isFlipped);
+  document.getElementById('answerBtns').classList.toggle('hidden', !isFlipped);
+}
+
+function markAnswer(correct) {
+  stats.total++;
+  if (correct) {
+    stats.correct++;
+    currentStreak++;
+    if (currentStreak > stats.bestStreak) stats.bestStreak = currentStreak;
+  } else {
+    currentStreak = 0;
+  }
+  stats.streak = currentStreak;
+  saveStats();
+  updateStatsDisplay();
+  nextCard();
+}
+
+function nextCard() {
+  currentIdx = (currentIdx + 1) % deck.length;
+  loadCard();
+}
+
+function prevCard() {
+  currentIdx = (currentIdx - 1 + deck.length) % deck.length;
+  loadCard();
+}
+
+function shuffleCards() {
+  deck = [...deck].sort(() => Math.random() - 0.5);
+  currentIdx = 0;
+  loadCard();
+}
+
+function filterCards() {
+  const type = document.getElementById('filterType').value;
+  deck = type === 'all' ? [...wines] : wines.filter(w => w.type === type);
+  currentIdx = 0;
+  loadCard();
+}
+
+function updateStatsDisplay() {
+  const pct = stats.total > 0 ? Math.round(stats.correct / stats.total * 100) : null;
+  document.getElementById('accuracy').textContent = pct !== null ? pct + '%' : '—';
+  document.getElementById('streak').textContent = currentStreak;
+  document.getElementById('statTotal').textContent = stats.total;
+  document.getElementById('statCorrect').textContent = stats.correct;
+  document.getElementById('statBest').textContent = stats.bestStreak;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+  if (e.key === 'ArrowRight') nextCard();
+  if (e.key === 'ArrowLeft') prevCard();
+  if (e.key === 'y' && isFlipped) markAnswer(true);
+  if (e.key === 'n' && isFlipped) markAnswer(false);
+});
+
+document.getElementById('cardInner').addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+});
+
+window.addEventListener('load', () => { updateStatsDisplay(); loadCard(); });
+</script>
+</body>
+</html>
